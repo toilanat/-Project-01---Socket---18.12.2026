@@ -7,11 +7,11 @@ A peer-to-peer (P2P) console chat and file-sharing application written in C++17 
 
 This application deliberately combines both transport-layer protocols, assigning each to the task it handles best:
 
-* **UDP (Port `9999`) — Peer Discovery & Presence:**
+**UDP (Port `9999`) — Peer Discovery & Presence:**
   * Broadcasts a `HELLO|<name>|<tcp_port>|<status>` datagram every **3 seconds** across the local network.
   * Automatically detects new peers coming online and removes inactive peers after a **10-second** timeout.
   * Supports live status updates (`online` or `away`).
-* **TCP (Custom Port, default `5000`) — Reliable Chat & File Transfer:**
+**TCP (Custom Port, default `5000`) — Reliable Chat & File Transfer:**
   * Opens direct peer-to-peer connections for guaranteed, ordered delivery of text messages and binary files.
   * Uses explicit application-layer framing (`IDENT`, `MSG`, `FILE`, `BYE`) to separate messages over the raw TCP byte stream.
   * Runs background receiver and file-sender threads so incoming messages and large file transfers never block your typing.
