@@ -11,6 +11,7 @@ This application deliberately combines both transport-layer protocols, assigning
   * Broadcasts a `HELLO|<name>|<tcp_port>|<status>` datagram every **3 seconds** across the local network.
   * Automatically detects new peers coming online and removes inactive peers after a **10-second** timeout.
   * Supports live status updates (`online` or `away`).
+
 **TCP (Custom Port, default `5000`) — Reliable Chat & File Transfer:**
   * Opens direct peer-to-peer connections for guaranteed, ordered delivery of text messages and binary files.
   * Uses explicit application-layer framing (`IDENT`, `MSG`, `FILE`, `BYE`) to separate messages over the raw TCP byte stream.
