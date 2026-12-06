@@ -21,8 +21,8 @@ This application deliberately combines both transport-layer protocols, assigning
 ## 2. Prerequisites & Compilation
 
 ### Requirements
-* A C++17 compatible compiler (`g++` via MinGW-w64/MSYS2 on Windows, `g++` on Linux, or `clang++` on macOS).
-* Two or more computers connected to the same Wi-Fi/LAN, **or** multiple terminal windows on a single machine.
+A C++17 compatible compiler (`g++` via MinGW-w64/MSYS2 on Windows, `g++` on Linux, or `clang++` on macOS).
+Two or more computers connected to the same Wi-Fi/LAN, **or** multiple terminal windows on a single machine.
 
 ### Build Instructions
 
@@ -51,9 +51,9 @@ g++ -std=c++17 -O2 -pthread lanchat.cpp -o lanchat
 ```bash
 ./lanchat --name <YourName> [--port <TcpPort>] [--bcast <BroadcastIP>]
 ```
-* `--name <YourName>` *(Required)*: Your display name shown to other peers.
-* `--port <TcpPort>` *(Optional, default `5000`)*: The local TCP port your client listens on for incoming chats and files.
-* `--bcast <BroadcastIP>` *(Optional, default `255.255.255.255`)*: Target broadcast IP for UDP discovery.
+`--name <YourName>` *(Required)*: Your display name shown to other peers.
+`--port <TcpPort>` *(Optional, default `5000`)*: The local TCP port your client listens on for incoming chats and files.
+`--bcast <BroadcastIP>` *(Optional, default `255.255.255.255`)*: Target broadcast IP for UDP discovery.
 
 ### Scenario A: Across Multiple Computers on the Same Wi-Fi / LAN
 Run on each computer using the default broadcast address:
