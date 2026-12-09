@@ -1,132 +1,127 @@
-# -Project-01---Socket---18.12.2026
-A peer-to-peer (P2P) console chat and file-sharing application written in C++17 using native **UDP** and **TCP** sockets. Every user runs the exact same executable—no central server is required.
+# Ứng dụng Trò chuyện & Chia sẻ Tệp mạng LAN (Dòng lệnh)
+
+Ứng dụng trò chuyện ngang hàng (peer-to-peer) và truyền tệp tin chạy trên giao diện dòng lệnh được viết bằng C++17, sử dụng **UDP broadcast** để tự động tìm kiếm người dùng trong mạng nội bộ và **luồng TCP** để nhắn tin cũng như gửi tệp tin tin cậy.
 
 ---
 
-## 1. Introduction & Architecture
+## Tính năng chính
 
-This application deliberately combines both transport-layer protocols, assigning each to the task it handles best:
-
-**UDP (Port `9999`) — Peer Discovery & Presence:**
-  * Broadcasts a `HELLO|<name>|<tcp_port>|<status>` datagram every **3 seconds** across the local network.
-  * Automatically detects new peers coming online and removes inactive peers after a **10-second** timeout.
-  * Supports live status updates (`online` or `away`).
-
-**TCP (Custom Port, default `5000`) — Reliable Chat & File Transfer:**
-  * Opens direct peer-to-peer connections for guaranteed, ordered delivery of text messages and binary files.
-  * Uses explicit application-layer framing (`IDENT`, `MSG`, `FILE`, `BYE`) to separate messages over the raw TCP byte stream.
-  * Runs background receiver and file-sender threads so incoming messages and large file transfers never block your typing.
+- **Tự động tìm kiếm trong mạng LAN (UDP cổng 9999):** Tự động phát hiện các người dùng khác trong cùng mạng Wi-Fi/LAN và loại bỏ những người dùng mất kết nối sau 10 giây không phản hồi.
+- **Trạng thái hoạt động:** Chuyển đổi linh hoạt giữa trạng thái `online` (trực tuyến) và `away` (vắng mặt).
+- **Trò chuyện đa người dùng (TCP):** Nhắn tin hai chiều theo thời gian thực với thông báo tin nhắn chưa đọc khi có tin nhắn đến từ các cuộc trò chuyện nền.
+- **Giao diện dòng lệnh không gây nghẽn (Non-Blocking Console UI):** Tin nhắn đến được chèn phía trên dòng nhập liệu hiện tại mà không làm mất hay xáo trộn nội dung bạn đang gõ dở.
+- **Truyền tệp tin chạy nền (TCP):** Gửi tệp nhị phân kèm thanh hiển thị tiến độ phần trăm mà không làm gián đoạn việc nhắn tin; các tệp nhận được tự động lưu vào thư mục `downloads/`.
 
 ---
 
-## 2. Prerequisites & Compilation
+## Tổng quan kiến trúc
 
-### Requirements
-A C++17 compatible compiler (`g++` via MinGW-w64/MSYS2 on Windows, `g++` on Linux, or `clang++` on macOS).
-Two or more computers connected to the same Wi-Fi/LAN, **or** multiple terminal windows on a single machine.
+- **UDP (Phi kết nối):** Phát gói tin báo danh `HELLO|<tên>|<cổng_tcp>|<trạng_thái>` mỗi 3 giây.
+- **TCP (Hướng kết nối):** Xử lý việc bắt tay định danh (`IDENT`), khung tin nhắn văn bản kèm độ dài (`MSG|<độ_dài>|`), luồng dữ liệu tệp nhị phân (`FILE|<tên_tệp>|<kích_thước>|`), và ngắt kết nối chủ động (`BYE|`) bằng mô hình mỗi kết nối một luồng nhận riêng biệt.
 
-### Build Instructions
+---
 
-**Windows (MinGW / MSYS2):**
-```powershell
+## Hướng dẫn biên dịch
+
+### Windows (MinGW-w64 / MSYS2)
+```bash
 g++ -std=c++17 -O2 lanchat.cpp -lws2_32 -o lanchat.exe
 ```
 
-**Windows (MSVC Developer Command Prompt):**
+### Windows (MSVC Developer Command Prompt)
 ```cmd
 cl /std:c++17 /EHsc /O2 lanchat.cpp ws2_32.lib
 ```
 
-**Linux / macOS:**
+### Linux / macOS
 ```bash
 g++ -std=c++17 -O2 -pthread lanchat.cpp -o lanchat
 ```
 
-> **Windows Firewall Note:** On your first run on Windows, allow `lanchat.exe` through **Private** (and Public, if needed) networks when prompted so UDP broadcast packets on port `9999` are not blocked.
+---
+
+## Hướng dẫn sử dụng
+
+### Tham số dòng lệnh
+```bash
+./lanchat --name <Tên_hiển_thị> [--port <Cổng_TCP>] [--bcast <IP_Broadcast>]
+```
+
+- `--name`: Tên hiển thị của bạn trong mạng (bắt buộc).
+- `--port`: Cổng lắng nghe TCP cục bộ (mặc định: `5000`).
+- `--bcast`: Địa chỉ broadcast UDP (mặc định: `255.255.255.255`).
 
 ---
 
-## 3. How to Run
+### Chế độ 1: Chạy thử nghiệm nhiều cửa sổ trên cùng một máy tính
+Mở nhiều cửa sổ dòng lệnh (Terminal / PowerShell), gán cho mỗi cửa sổ một tên và cổng TCP khác nhau, đồng thời dùng `--bcast 127.255.255.255`:
 
-### Command-Line Arguments
 ```bash
-./lanchat --name <YourName> [--port <TcpPort>] [--bcast <BroadcastIP>]
-```
-`--name <YourName>` *(Required)*: Your display name shown to other peers.
-`--port <TcpPort>` *(Optional, default `5000`)*: The local TCP port your client listens on for incoming chats and files.
-`--bcast <BroadcastIP>` *(Optional, default `255.255.255.255`)*: Target broadcast IP for UDP discovery.
-
-### Scenario A: Across Multiple Computers on the Same Wi-Fi / LAN
-Run on each computer using the default broadcast address:
-```bash
-# Computer 1
-./lanchat --name Quan --port 5000
-
-# Computer 2
-./lanchat --name Minh --port 5000
-```
-
-### Scenario B: Testing Multiple Instances on One Computer
-Open separate terminal windows, give each instance a **unique `--port`**, and use the loopback broadcast address `127.255.255.255`:
-```bash
-# Terminal 1
+# Cửa sổ 1
 ./lanchat --name Quan --port 5001 --bcast 127.255.255.255
 
-# Terminal 2
+# Cửa sổ 2
 ./lanchat --name Minh --port 5002 --bcast 127.255.255.255
 
-# Terminal 3
+# Cửa sổ 3
 ./lanchat --name Huy --port 5003 --bcast 127.255.255.255
 ```
 
+### Chế độ 2: Chạy trên nhiều máy tính cùng mạng Wi-Fi / LAN
+Bỏ qua tham số `--bcast` để sử dụng địa chỉ broadcast mặc định của mạng. Nếu Windows Defender Firewall hiển thị thông báo, hãy tích chọn **Private networks** và nhấn **Allow access**.
+
+```bash
+# Máy tính 1
+./lanchat --name Quan --port 5000
+
+# Máy tính 2
+./lanchat --name Minh --port 5000
+```
+
 ---
 
-## 4. Available Commands
+## Danh sách câu lệnh
 
-Any text starting with `/` is executed as a command. Any other text is sent directly as a chat message to your active chat partner.
-
-| Command | Description |
+| Lệnh | Mô tả |
 | :--- | :--- |
-| `/list` | Display all currently online users with their index number, name, IP address, and status. |
-| `/chat <name\|number>` | Open or switch to a TCP chat session with the specified user (e.g., `/chat Minh` or `/chat 1`). |
-| `<any text>` | Send a message to your current chat partner. |
-| `/send <filepath>` | Send a file to your current chat partner in the background with progress updates. |
-| `/leave` | Close your active chat view and return to the main prompt. |
-| `/status <online\|away>` | Change your presence status broadcast to other peers. |
-| `/help` | Display the list of available commands. |
-| `/quit` | Notify connected peers (`BYE`), clean up sockets, and exit the application. |
+| `/list` | Hiển thị danh sách người dùng trực tuyến kèm số thứ tự, tên, địa chỉ IP và trạng thái |
+| `/chat <tên\|số>` | Mở cuộc trò chuyện với người dùng được chọn theo tên hoặc số thứ tự |
+| `<văn bản bất kỳ>` | Gửi tin nhắn trò chuyện tới người đang kết nối hiện tại |
+| `/send <tệp>` | Gửi một tệp tin tới người đang trò chuyện hiện tại |
+| `/leave` | Rời khỏi cuộc trò chuyện hiện tại và quay về màn hình chờ chính |
+| `/status <online\|away>` | Thay đổi trạng thái hoạt động của bạn (phát qua UDP) |
+| `/help` | Hiển thị bảng hướng dẫn các câu lệnh |
+| `/quit` | Ngắt kết nối gọn gàng và thoát chương trình |
 
 ---
 
-## 5. Example Usage Session
+## Ví dụ phiên làm việc
 
 ```text
-$ ./lanchat --name Quan --port 5000
-[*] Listening on TCP port 5000
+$ ./lanchat --name Quan --port 5001 --bcast 127.255.255.255
+[*] Listening on TCP port 5001
 [*] Broadcasting presence on UDP port 9999
-[*] Minh (192.168.1.12) is online
-[*] Huy (192.168.1.20) is online
+[*] Minh (127.0.0.1) is online
 > /list
-  1. Minh   (192.168.1.12)  online
-  2. Huy    (192.168.1.20)  online
+  1. Minh   (127.0.0.1)  online
 > /chat Minh
-[*] Connected to Minh (192.168.1.12:5000)
-> Hi Minh, are you ready for the demo?
-[Quan] Hi Minh, are you ready for the demo?
-[Minh] Yes! Send me the slides.
-[*] New message from Huy (1 unread)
+[*] Connected to Minh (127.0.0.1:5002)
+> Chào Minh, bạn sẵn sàng demo chưa?
+[Quan] Chào Minh, bạn sẵn sàng demo chưa?
+[Minh] Rồi! Gửi slide cho mình nhé
 > /send slides.pdf
-[*] Sending slides.pdf (2.4 MB) ... 25%
-[*] Sending slides.pdf (2.4 MB) ... 50%
-[*] Sending slides.pdf (2.4 MB) ... 75%
 [*] Sending slides.pdf (2.4 MB) ... 100%  Done.
-> /chat Huy
-[*] Switched to Huy
-[*] 1 unread message(s):
-[Huy] Hey Quan, let me know when you're free!
+> /status away
+[*] Status set to away
+> /leave
+[*] Left chat with Minh
 > /quit
 [*] Bye!
 ```
 
-### Received Files
-All files sent to you via `/send` are automatically saved inside a **`downloads/`** folder created in the same directory where you launched `lanchat`.
+---
+
+## Xử lý sự cố thường gặp
+
+1. **Không tìm thấy người dùng qua `/list` trên Windows:** Hãy kiểm tra và cho phép `lanchat.exe` đi qua Windows Defender Firewall trên cả mạng **Private** và **Public** (mở cổng UDP `9999` và cổng TCP đã chọn).
+2. **Không tìm thấy tệp khi dùng `/send`:** Hãy nhập đường dẫn tương đối từ thư mục đang chạy `lanchat` (ví dụ: `/send tai_lieu.pdf`) hoặc nhập đường dẫn đầy đủ tới tệp tin.
